@@ -1,0 +1,58 @@
+name: Deploy BrandOS
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      
+      - run: npm install
+      
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_GROQ_API_KEY: ${{ secrets.VITE_GROQ_API_KEY }}
+          VITE_GEMINI_API_KEY: ${{ secrets.VITE_GEMINI_API_KEY }}
+          VITE_JAP_API_KEY: ${{ secrets.VITE_JAP_API_KEY }}
+          VITE_JAP_API_URL: ${{ secrets.VITE_JAP_API_URL }}
+          VITE_MTP_API_KEY: ${{ secrets.VITE_MTP_API_KEY }}
+          VITE_MTP_API_URL: ${{ secrets.VITE_MTP_API_URL }}
+          VITE_SMMRAJA_API_KEY: ${{ secrets.VITE_SMMRAJA_API_KEY }}
+          VITE_SMMRAJA_API_URL: ${{ secrets.VITE_SMMRAJA_API_URL }}
+          VITE_MEGABOOST_API_KEY: ${{ secrets.VITE_MEGABOOST_API_KEY }}
+          VITE_MEGABOOST_API_URL: ${{ secrets.VITE_MEGABOOST_API_URL }}
+      
+      - uses: actions/configure-pages@v4
+      
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
